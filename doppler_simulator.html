@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doppler Aliasing / Nyquist Simulator</title>
+<style>
+  :root{
+    --bg:#0e1726;
+    --panel:#16233a;
+    --panel-2:#1d2f4d;
+    --line:rgba(255,255,255,0.10);
+    --line-strong:rgba(255,255,255,0.22);
+    --txt:#e8eef7;
+    --txt-dim:#9bb0cc;
+    --txt-faint:#6b809e;
+    --accent:#4aa3ff;
+    --accent-soft:#1d3a5f;
+    --ok:#37d39b;
+    --ok-soft:#0f3a2c;
+    --warn:#ffb547;
+    --danger:#ff6b6b;
+    --danger-soft:#3e1414;
+    --radius:12px;
+    --radius-sm:8px;
+    --mono:'SF Mono',ui-monospace,'Cascadia Code',Menlo,Consolas,monospace;
+    --sans:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',-apple-system,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:var(--sans);
+    line-height:1.6;
+    padding:24px 16px 48px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+  header{margin-bottom:22px;}
+  .eyebrow{
+    font-size:12px;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--accent);font-weight:600;margin:0 0 6px;
+  }
+  h1{font-size:26px;font-weight:600;margin:0 0 6px;letter-spacing:-0.01em;}
+  .sub{color:var(--txt-dim);font-size:14px;margin:0;}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:20px 0 16px;}
+  .stat{background:var(--panel);border:0.5px solid var(--line);border-radius:var(--radius-sm);padding:12px 16px;}
+  .stat .lbl{font-size:12px;color:var(--txt-dim);margin-bottom:3px;}
+  .stat .val{font-size:26px;font-weight:600;font-family:var(--mono);}
+  .stat .unit{font-size:13px;color:var(--txt-faint);font-weight:400;font-family:var(--sans);}
+
+  .canvas-wrap{position:relative;margin-bottom:8px;}
+  canvas#spec{
+    width:100%;height:300px;display:block;
+    background:var(--panel);border:0.5px solid var(--line);border-radius:var(--radius-sm);
+  }
+  .badge{
+    position:absolute;top:12px;right:12px;
+    font-size:12px;font-weight:600;padding:5px 13px;border-radius:20px;
+    background:var(--ok-soft);color:var(--ok);
+  }
+  .verdict{
+    font-size:14px;color:var(--txt-dim);min-height:44px;line-height:1.5;
+    margin:0 0 18px;padding:0 2px;
+  }
+
+  .modes{display:flex;gap:8px;margin-bottom:20px;}
+  .modes button{flex:1;}
+
+  button{
+    font-family:var(--sans);font-size:14px;font-weight:500;
+    background:transparent;color:var(--txt);
+    border:0.5px solid var(--line-strong);border-radius:var(--radius-sm);
+    padding:9px 14px;cursor:pointer;transition:background .15s,border-color .15s,transform .05s;
+  }
+  button:hover{background:var(--panel-2);}
+  button:active{transform:scale(0.985);}
+  button.active{background:var(--accent-soft);border-color:var(--accent);color:#cfe6ff;}
+
+  .ctrl{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+  .ctrl label{font-size:14px;color:var(--txt-dim);min-width:140px;}
+  .ctrl .out{font-size:14px;font-weight:600;font-family:var(--mono);min-width:70px;text-align:right;}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;
+    background:var(--line-strong);outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--accent);border:2px solid var(--bg);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:18px;height:18px;border-radius:50%;background:var(--accent);
+    border:2px solid var(--bg);cursor:pointer;
+  }
+  input[type=range]:focus-visible{box-shadow:0 0 0 3px var(--accent-soft);}
+
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:0.5px solid var(--line);}
+  .presets button{flex:1;min-width:150px;}
+  .presets .legend{flex-basis:100%;font-size:12px;color:var(--txt-faint);margin-bottom:4px;}
+
+  footer{margin-top:26px;font-size:12px;color:var(--txt-faint);line-height:1.7;}
+  footer code{font-family:var(--mono);color:var(--txt-dim);}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+  @media(max-width:560px){
+    .ctrl label{min-width:104px;font-size:13px;}
+    h1{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2 class="sr-only">Interactive simulator showing how Doppler flow velocity, transmit frequency, imaging depth, beam angle, baseline, and PW/CW mode affect the spectral display and aliasing.</h2>
+  <header>
+    <p class="eyebrow">Echo education · Session I</p>
+    <h1>Doppler Aliasing / Nyquist Simulator</h1>
+    <p class="sub">Raise the velocity and PW is clipped at its limit and wraps from below; switch to CW and it resolves; tilt the angle and it is underestimated; lower the baseline and the forward limit grows — move the variables yourself to see.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="lbl">Actual flow velocity</div>
+      <div class="val"><span id="v-out">1.0</span> <span class="unit">m/s</span></div>
+    </div>
+    <div class="stat">
+      <div class="lbl">Forward limit (baseline-adjusted)</div>
+      <div class="val"><span id="nyq-out">0.77</span> <span class="unit">m/s</span></div>
+    </div>
+    <div class="stat">
+      <div class="lbl">Measured velocity (× cosθ)</div>
+      <div class="val"><span id="meas-out">1.0</span> <span class="unit">m/s</span></div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="spec" width="900" height="300"></canvas>
+    <div class="badge" id="status-badge">Normal measurement</div>
+  </div>
+  <p class="verdict" id="verdict"></p>
+
+  <div class="modes">
+    <button id="mode-pw" class="active">PW (pulsed wave)</button>
+    <button id="mode-cw">CW (continuous wave)</button>
+  </div>
+
+  <div class="ctrl">
+    <label for="vel">Flow velocity</label>
+    <input type="range" id="vel" min="0.2" max="6" step="0.1" value="1.0">
+    <span class="out"><span id="vel-lbl">1.0</span> m/s</span>
+  </div>
+  <div class="ctrl">
+    <label for="freq">Transmit frequency (f₀)</label>
+    <input type="range" id="freq" min="2" max="7" step="0.5" value="3.5">
+    <span class="out"><span id="freq-lbl">3.5</span> MHz</span>
+  </div>
+  <div class="ctrl">
+    <label for="depth">Imaging depth</label>
+    <input type="range" id="depth" min="4" max="18" step="1" value="12">
+    <span class="out"><span id="depth-lbl">12</span> cm</span>
+  </div>
+  <div class="ctrl">
+    <label for="angle">Beam–flow angle (θ)</label>
+    <input type="range" id="angle" min="0" max="80" step="5" value="0">
+    <span class="out"><span id="angle-lbl">0</span>°</span>
+  </div>
+  <div class="ctrl">
+    <label for="base">Baseline shift</label>
+    <input type="range" id="base" min="-1" max="1" step="1" value="0">
+    <span class="out" id="base-lbl">Center</span>
+  </div>
+
+  <div class="presets">
+    <span class="legend">Scenario presets</span>
+    <button id="p-normal">Normal LVOT (PW)</button>
+    <button id="p-mr">Severe MR jet</button>
+    <button id="p-deep">Deep-field pitfall</button>
+    <button id="p-angle">Angle underestimation</button>
+    <button id="p-base">Resolved via baseline</button>
+  </div>
+
+  <footer>
+    Principle: <code>Nyquist limit = PRF / 2</code>, <code>PRF = c / (2 × depth)</code>, <code>Doppler shift = 2·f₀·V·cosθ / c</code> (c = 1540 m/s).
+    Depth↑ → PRF↓ → Nyquist limit↓ → easier aliasing. f₀↓ → smaller shift for the same velocity → stays within the limit.
+    PW is bound by the Nyquist limit because of sampling; CW does not sample and has no limit (but no range specificity).
+    Aliasing: signals exceeding the limit are cut off at the top and the excess wraps around from the bottom upward.
+    Baseline: the total displayed range (2×Nyquist) is fixed by the PRF; shifting the baseline to one side concentrates that range in one direction, so the one-way limit grows up to <code>2 × Nyquist</code> (the opposite direction shrinks by the same amount).
+  </footer>
+</div>
+
+<script>
+(function(){
+  var C = 1540;
+  var SCALE = 1.85;
+  var st = {v:1.0, f:3.5, depth:12, angle:0, base:0, mode:'pw'};
+  var cv = document.getElementById('spec'), ctx = cv.getContext('2d');
+
+  function fit(){
+    var ratio = window.devicePixelRatio || 1;
+    var w = cv.clientWidth, h = 300;
+    cv.width = w * ratio; cv.height = h * ratio;
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    cv._w = w; cv._h = h;
+  }
+
+  function prf(depth){ return C / (2 * depth/100); }
+  function nyquistVel(){
+    var f0 = st.f * 1e6;
+    var fd_max = prf(st.depth)/2;
+    var raw = (fd_max * C) / (2 * f0);
+    return raw * SCALE;
+  }
+  function baseLabel(b){ return b<0 ? 'Down (forward↑)' : b>0 ? 'Up (reverse↑)' : 'Center'; }
+
+  function draw(){
+    var W = cv._w, H = cv._h;
+    ctx.clearRect(0,0,W,H);
+
+    var nyq  = nyquistVel();                       // symmetric Nyquist (PRF/2)
+    var meas = st.v * Math.cos(st.angle*Math.PI/180);
+    var cw   = (st.mode==='cw');
+
+    var TOP = 42, BOT = H-42, usableH = BOT-TOP;
+
+    // baseline redistributes the fixed range (2*nyq) between forward/reverse
+    var fwdLimit = nyq*(1 - st.base);              // forward (upper) limit
+    var revLimit = nyq*(1 + st.base);              // reverse (lower) limit, fwd+rev = 2*nyq
+    var pxPerV   = usableH/(2*nyq);                // velocity->pixels (uniform scale over the whole range)
+
+    // grid
+    ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=1;
+    for(var gx=0; gx<=W; gx+=W/10){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+
+    // baseline pixel position: upper portion is the forward share
+    var baseY = cw ? Math.round(H*0.60) : (TOP + (fwdLimit/(2*nyq))*usableH);
+
+    // baseline line
+    ctx.strokeStyle='rgba(255,255,255,0.30)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,baseY); ctx.lineTo(W,baseY); ctx.stroke();
+    ctx.fillStyle='#9bb0cc'; ctx.font='11px monospace'; ctx.textAlign='left';
+    ctx.fillText('baseline (0)', 8, baseY-6);
+
+    // limit lines (PW): top=+forward limit, bottom=-reverse limit
+    if(!cw){
+      ctx.strokeStyle='#4aa3ff'; ctx.setLineDash([6,5]); ctx.lineWidth=1; ctx.globalAlpha=0.75;
+      ctx.beginPath(); ctx.moveTo(0,TOP); ctx.lineTo(W,TOP); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,BOT); ctx.lineTo(W,BOT); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha=1;
+      ctx.fillStyle='#4aa3ff'; ctx.textAlign='right';
+      ctx.fillText('Forward limit  +'+fwdLimit.toFixed(2), W-8, TOP+14);
+      ctx.fillText('Reverse limit  −'+revLimit.toFixed(2), W-8, BOT-6);
+    }
+
+    var N = 300;
+    function envelope(i){ var ph = i/N * Math.PI; return meas * Math.pow(Math.sin(ph), 1.6); }
+
+    ctx.lineWidth = 2;
+    var mainCol = cw ? '#4aa3ff' : '#e8eef7';
+    var aliasCol = '#ff6b6b';
+
+    if(cw){
+      var topCW = baseY - TOP, peak = Math.max(st.v, 0.1);
+      for(var i=0;i<N;i++){
+        var x=(i/N)*W, vraw=envelope(i);
+        ctx.strokeStyle=mainCol; ctx.globalAlpha=0.55;
+        ctx.beginPath(); ctx.moveTo(x,baseY); ctx.lineTo(x, baseY - (vraw/peak)*topCW*0.96); ctx.stroke();
+      }
+    } else {
+      var twoN = 2*nyq;
+      for(var i=0;i<N;i++){
+        var x=(i/N)*W, vraw=envelope(i);
+
+        // (1) forward display: clipped at the forward limit — flat cut-off at the top
+        var topV = Math.min(vraw, fwdLimit);
+        ctx.strokeStyle=mainCol; ctx.globalAlpha=0.55;
+        ctx.beginPath(); ctx.moveTo(x,baseY); ctx.lineTo(x, baseY - topV*pxPerV); ctx.stroke();
+
+        // (2) the clipped excess (cut-off tip) continues, rising from the bottom by that amount
+        if(vraw > fwdLimit){
+          var excess = vraw - fwdLimit;            // amount clipped at the upper limit
+          var yw = BOT - excess*pxPerV;            // up from the bottom edge by 'excess'
+          if(yw < baseY) yw = baseY;               // constrain within the reverse region (bottom~baseline); fills if aliasing is severe
+          ctx.strokeStyle=aliasCol; ctx.globalAlpha=0.72;
+          ctx.beginPath(); ctx.moveTo(x, BOT); ctx.lineTo(x, yw); ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha=1;
+
+    // readouts
+    document.getElementById('v-out').textContent   = st.v.toFixed(1);
+    document.getElementById('nyq-out').textContent = cw ? '—' : fwdLimit.toFixed(2);
+    document.getElementById('meas-out').textContent= meas.toFixed(1);
+
+    var badge=document.getElementById('status-badge');
+    var verd=document.getElementById('verdict');
+    var aliased = (!cw && meas > fwdLimit);
+
+    if(cw){
+      badge.textContent='CW — no limit';
+      badge.style.background='#1d3a5f'; badge.style.color='#cfe6ff';
+      verd.textContent='CW does not sample, so there is no Nyquist limit. '+st.v.toFixed(1)+' m/s is measured directly without aliasing — but with no range specificity (range ambiguity).';
+    } else if(aliased){
+      badge.textContent='Aliasing occurs';
+      badge.style.background='#3e1414'; badge.style.color='#ff6b6b';
+      verd.textContent='Measured '+meas.toFixed(1)+' m/s exceeds the forward limit '+fwdLimit.toFixed(2)+' m/s (symmetric Nyquist '+nyq.toFixed(2)+' m/s redistributed by the baseline) → the top is clipped and the excess wraps up from below (wrap-around). Fix: lower the baseline to widen the forward range (up to '+(2*nyq).toFixed(2)+' m/s), raise PRF (shallower depth), use a lower frequency, or switch to CW.';
+    } else {
+      badge.textContent='Normal measurement';
+      badge.style.background='#0f3a2c'; badge.style.color='#37d39b';
+      var ext = (st.base<0) ? ' Lowering the baseline expanded the forward limit to '+fwdLimit.toFixed(2)+' m/s (symmetric '+nyq.toFixed(2)+').'
+              : (st.base>0) ? ' Raising the baseline reduced the forward limit to '+fwdLimit.toFixed(2)+' m/s.' : '';
+      var note = (st.angle>0) ? ' Angle '+st.angle+'° causes '+Math.round((1-Math.cos(st.angle*Math.PI/180))*100)+'% underestimation via cosθ.' : '';
+      verd.textContent='Measured velocity is within the forward limit ('+fwdLimit.toFixed(2)+' m/s) — normal measurement.'+ext+note;
+    }
+  }
+
+  function setOut(id,val){ var e=document.getElementById(id); if(e) e.textContent=val; }
+
+  document.getElementById('vel').addEventListener('input',function(){ st.v=parseFloat(this.value); setOut('vel-lbl',st.v.toFixed(1)); draw(); });
+  document.getElementById('freq').addEventListener('input',function(){ st.f=parseFloat(this.value); setOut('freq-lbl',st.f.toFixed(1)); draw(); });
+  document.getElementById('depth').addEventListener('input',function(){ st.depth=parseFloat(this.value); setOut('depth-lbl',this.value); draw(); });
+  document.getElementById('angle').addEventListener('input',function(){ st.angle=parseFloat(this.value); setOut('angle-lbl',this.value); draw(); });
+  document.getElementById('base').addEventListener('input',function(){
+    st.base=parseFloat(this.value);
+    document.getElementById('base-lbl').textContent = baseLabel(st.base);
+    draw();
+  });
+
+  function setMode(m){
+    st.mode=m;
+    document.getElementById('mode-pw').classList.toggle('active', m==='pw');
+    document.getElementById('mode-cw').classList.toggle('active', m==='cw');
+    draw();
+  }
+  document.getElementById('mode-pw').addEventListener('click',function(){ setMode('pw'); });
+  document.getElementById('mode-cw').addEventListener('click',function(){ setMode('cw'); });
+
+  function apply(o){
+    for(var k in o) st[k]=o[k];
+    document.getElementById('vel').value=st.v; setOut('vel-lbl',st.v.toFixed(1));
+    document.getElementById('freq').value=st.f; setOut('freq-lbl',st.f.toFixed(1));
+    document.getElementById('depth').value=st.depth; setOut('depth-lbl',st.depth);
+    document.getElementById('angle').value=st.angle; setOut('angle-lbl',st.angle);
+    document.getElementById('base').value=st.base;
+    document.getElementById('base-lbl').textContent = baseLabel(st.base);
+    setMode(st.mode);
+  }
+  document.getElementById('p-normal').addEventListener('click',function(){ apply({v:1.0,f:3.5,depth:12,angle:0,base:0,mode:'pw'}); });
+  document.getElementById('p-mr').addEventListener('click',function(){ apply({v:5.0,f:3.5,depth:12,angle:0,base:0,mode:'pw'}); });
+  document.getElementById('p-deep').addEventListener('click',function(){ apply({v:1.3,f:3.5,depth:17,angle:0,base:0,mode:'pw'}); });
+  document.getElementById('p-angle').addEventListener('click',function(){ apply({v:1.2,f:3.5,depth:12,angle:60,base:0,mode:'pw'}); });
+  document.getElementById('p-base').addEventListener('click',function(){ apply({v:1.3,f:3.5,depth:17,angle:0,base:-1,mode:'pw'}); });
+
+  window.addEventListener('resize',function(){ fit(); draw(); });
+  fit(); draw();
+})();
+</script>
+</body>
+</html>

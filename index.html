@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1115">
+<title>Echocardiography Educational Simulators</title>
+<style>
+:root{
+  --bg:#0f1115; --card:#1a1e26; --card-hover:#222834; --text:#e8eaf0; --muted:#9aa3b2;
+  --primary:#7cc7ff; --accent:#77e0b6; --border:#2a313d;
+}
+*{ box-sizing:border-box; }
+body{
+  margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+  font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:32px 18px;
+}
+.wrap{ width:100%; max-width:760px; }
+.eyebrow{ color:var(--accent); font-weight:700; font-size:13px; letter-spacing:.04em; margin-bottom:6px; }
+h1{ font-size:28px; margin:0 0 8px; color:var(--primary); }
+.lede{ color:var(--muted); margin:0 0 28px; line-height:1.55; }
+.cards{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+a.card{
+  display:block; text-decoration:none; color:inherit;
+  background:var(--card); border:1px solid var(--border); border-radius:14px; padding:22px;
+  transition:background .15s ease, border-color .15s ease, transform .1s ease;
+}
+a.card:hover{ background:var(--card-hover); border-color:var(--primary); transform:translateY(-2px); }
+.card .tag{ display:inline-block; font-size:12px; color:var(--accent); border:1px solid var(--border); border-radius:999px; padding:2px 10px; margin-bottom:12px; }
+.card h2{ font-size:19px; margin:0 0 8px; color:var(--text); }
+.card p{ margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.5; }
+.card .go{ color:var(--primary); font-weight:700; font-size:14px; }
+.foot{ color:var(--muted); font-size:12px; margin-top:28px; line-height:1.6; text-align:center; }
+@media (max-width:600px){ .cards{ grid-template-columns:1fr; } h1{ font-size:24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">CARDIAC ULTRASOUND · Educational Simulators</div>
+  <h1>Echocardiography Educational Simulators</h1>
+  <p class="lede">A set of interactive tools for exploring core echo principles by adjusting variables directly. Select a simulator below.</p>
+
+  <div class="cards">
+    <a class="card" href="doppler_simulator.html">
+      <span class="tag">Doppler</span>
+      <h2>Doppler Aliasing / Nyquist</h2>
+      <p>Shows how blood-flow velocity, transmit frequency, imaging depth, beam angle, and PW/CW mode affect the spectral display and aliasing.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="card" href="pisa_simulator.html">
+      <span class="tag">PISA</span>
+      <h2>PISA / Regurgitation Quantification</h2>
+      <p>Adjust the aliasing velocity and hemispheric radius to compute EROA and regurgitant volume in real time, illustrating error amplification from the radius-squared term.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="card" href="frame_rate_simulator.html">
+      <span class="tag">Frame Rate</span>
+      <h2>Frame Rate Optimization Trade-off</h2>
+      <p>Shows how depth, sector width, line density, and focal zones affect the trade-off between temporal resolution (frame rate) and spatial resolution.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="card" href="as_simulator.html">
+      <span class="tag">Aortic Stenosis</span>
+      <h2>AS Severity · Flow-Gradient Integration</h2>
+      <p>Enter patient values via sliders or direct input to compute AVA, AVAi, DVI, and SVI, classify high/low-gradient and normal/low-flow scenarios, and suggest the next test (DSE, CT calcium) when discordant.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="card" href="co_simulator.html">
+      <span class="tag">Cardiac Output</span>
+      <h2>Cardiac Output (CO) · Stroke Volume (SV)</h2>
+      <p>The LVOT diameter sets the cross-sectional circle and the LVOT VTI sets the cylinder length; the volume of that cylinder is the stroke volume. Adding heart rate and BSA yields SVI, CO, and CI, and the diameter's squared effect on error is shown directly.</p>
+      <span class="go">Open →</span>
+    </a>
+
+    <a class="card" href="diastolic_simulator.html">
+      <span class="tag">Diastolic Function</span>
+      <h2>LV Diastolic Function · 2025 ASE</h2>
+      <p>In patients with normal EF and no significant valvular disease, integrates E/A, annular e′, E/e′, TR velocity, and LA reservoir strain per the 2025 ASE algorithm to determine diastolic dysfunction / elevated LA pressure and grade it I–III. Waveforms reconstruct in real time.</p>
+      <span class="go">Open →</span>
+    </a>
+  </div>
+
+  <div class="foot">
+    Educational aids only. Actual patient decisions must rely on formal studies and the clinician's comprehensive assessment.
+  </div>
+</div>
+</body>
+</html>
