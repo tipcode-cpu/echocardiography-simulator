@@ -1,30 +1,24 @@
-# Echocardiography Educational Simulators
+# echocardiography-simulator — 이전됨 / Moved
 
-Interactive, browser-based teaching tools for core echocardiography concepts.
-Each simulator is a single self-contained HTML file (no build step, no dependencies) —
-open `index.html`, or any simulator file, directly in a browser.
+이 저장소는 **[`echo-sim`](https://github.com/tipcode-cpu/echo-sim)** 으로 통합되었으며
+더 이상 유지보수하지 않습니다.
 
-**English edition** of the Korean `echo-sim` project.
+This repository has been merged into
+**[`echo-sim`](https://github.com/tipcode-cpu/echo-sim)** and is no longer maintained.
 
-## Simulators
+**→ https://tipcode-cpu.github.io/echo-sim/**
 
-| File | Topic |
-|---|---|
-| `doppler_simulator.html` | Doppler aliasing / Nyquist limit — velocity, transmit frequency, depth, beam angle, baseline, PW vs CW |
-| `pisa_simulator.html` | PISA / regurgitation quantification — EROA and regurgitant volume; radius-squared error amplification |
-| `frame_rate_simulator.html` | Frame-rate trade-offs — sector width, depth, and focal zones vs temporal/spatial resolution |
-| `as_simulator.html` | Aortic stenosis severity — continuity-equation AVA/AVAi/DVI/SVI, flow-gradient classification (ASE 2017 / ESC 2021) |
-| `co_simulator.html` | Cardiac output / stroke volume — LVOT cylinder model (SV, SVI, CO, CI) and the squared sensitivity to LVOT diameter |
-| `diastolic_simulator.html` | LV diastolic function (2025 ASE) — E/A, annular e′, E/e′, TR velocity, LA reservoir strain; grading for normal-EF, non-valvular patients |
+## 왜 통합했나 / Why
 
-## Usage
+이 저장소는 `echo-sim`의 영어판이었고, 두 저장소가 같은 파일 7개를 같은 이름으로
+각각 들고 있었습니다. 결과적으로 모든 수정을 두 번 손으로 반복해야 했고 두 판은
+이미 서로 어긋나기 시작한 상태였습니다. 이제 `echo-sim` 한 곳에서 우측 상단
+`한국어 / EN` 버튼으로 두 언어를 모두 제공합니다.
 
-Open the files locally, or serve the folder with any static host (e.g. GitHub Pages).
-No server-side code is required.
+This was the English edition of `echo-sim`. Both repositories carried the same
+seven files under the same names, so every fix had to be applied twice by hand —
+and the two editions had already drifted apart. `echo-sim` now serves both
+languages from one place, switched with the `한국어 / EN` buttons at the top right.
 
-## Disclaimer
-
-Educational and decision-support use only. These tools do not replace formal
-studies, image quality control, or the clinician's comprehensive assessment.
-Automated classifications are simplified for teaching and must not be used for
-individual patient decisions.
+기존 영어판 파일은 이 저장소의 git 이력에 그대로 남아 있습니다.
+The original English files remain in this repository's git history.
